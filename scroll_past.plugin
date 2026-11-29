@@ -4,6 +4,6 @@ Loader=python3
 IAge=3
 Name=Scroll Past
 Description=Scroll past the end of documents.
-Authors=Jonian Guveli <jonian@hardpixel.eu>
+Authors=Jonian Guveli <jonian@hardpixel.eu>, Nicholas Howland <contact@exylum.tech>
 Copyright=Copyright © 2016 Hardpixel
 Website=http://hardpixel.eu
