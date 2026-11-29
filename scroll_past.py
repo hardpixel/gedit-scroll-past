@@ -1,36 +1,39 @@
 import gi
 
-gi.require_version('Gdk', '3.0')
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gedit', '3.0')
 
-from gi.repository import GObject, Gdk, Gtk, Gedit
+from gi.repository import GObject, Gtk, Gedit
 
-class ScrollPastAppActivatable(GObject.Object, Gedit.AppActivatable):
 
-  app = GObject.property(type=Gedit.App)
+class ScrollPastViewActivatable(GObject.Object, Gedit.ViewActivatable):
+    __gtype_name__ = "ScrollPastViewActivatable"
+    view = GObject.Property(type=Gedit.View)
 
-  def __init__(self):
-    GObject.Object.__init__(self)
+    def __init__(self):
+        super().__init__()
+        self._handler_id = None
+        self._last_height = 0
 
-    self._style_provider = None
-    self._current_screen = None
+    def do_activate(self):
+        self._handler_id = self.view.connect("size-allocate", self._on_size_allocate)
+        self._update_margin()
 
-  def do_activate(self):
-    self._style_provider = Gtk.CssProvider()
-    self._current_screen = Gdk.Screen.get_default()
+    def do_deactivate(self):
+        if self._handler_id is not None:
+            self.view.disconnect(self._handler_id)
+            self._handler_id = None
+        self.view.set_bottom_margin(0)
 
-    css = b""".gedit-view { padding-bottom: 400px }"""
-    self._style_provider.load_from_data(css)
+    def _on_size_allocate(self, widget, allocation):
+        if allocation.height != self._last_height:
+            self._last_height = allocation.height
+            self._update_margin()
 
-    Gtk.StyleContext.add_provider_for_screen(
-      self._current_screen,
-      self._style_provider,
-      Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-    )
-
-  def do_deactivate(self):
-    Gtk.StyleContext.remove_provider_for_screen(
-      self._current_screen,
-      self._style_provider
-    )
+    def _update_margin(self):
+        height = self.view.get_allocated_height()
+        if height > 0:
+            # Leaves roughly half the viewport height plus a small buffer at the bottom
+            margin = max(0, int(height * 0.5))
+            if self.view.get_bottom_margin() != margin:
+                self.view.set_bottom_margin(margin)
